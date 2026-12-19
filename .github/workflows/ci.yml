@@ -44,11 +44,22 @@ jobs:
 
       - name: Verify no sorry/admit/native_decide/axiom in Lean sources
         run: |
-          if grep -rnE '\b(sorry|admit|native_decide)\b|^axiom\b' lean/*.lean; then
-            echo "Forbidden Lean token found!"
-            exit 1
-          fi
-          echo "Lean source hygiene check: PASS"
+          python - << 'PY'
+          import re
+          from pathlib import Path
+          bad = []
+          for p in sorted(Path("lean").glob("*.lean")):
+              text = p.read_text(encoding="utf-8")
+              # Strip Lean block comments /- ... -/ and line comments -- ...
+              text = re.sub(r"/-.*?-/", "", text, flags=re.S)
+              for lineno, line in enumerate(text.splitlines(), 1):
+                  code = line.split("--", 1)[0]
+                  if re.search(r"\b(sorry|admit|native_decide)\b|^\s*axiom\b", code):
+                      bad.append(f"{p}:{lineno}: {code.strip()}")
+          if bad:
+              raise SystemExit("Forbidden Lean token found:\n" + "\n".join(bad))
+          print("Lean source hygiene check: PASS")
+          PY
 
   lean-4-36-0:
     runs-on: ubuntu-latest
