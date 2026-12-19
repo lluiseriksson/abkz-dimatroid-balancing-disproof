@@ -138,7 +138,7 @@ Let $\mathcal{D}_H = \mathcal{P} \cap \mathcal{Q}_H$. Both $\mathcal{P}$ and $\m
   \label{fig:counterexample}
 \end{figure}
 
-\subsection{Disproof of Conjecture~3.5 at $|V| = 8$}
+\subsection{Disproof of Conjecture~3.5 at \texorpdfstring{$|V| = 8$}{|V| = 8}}
 
 \begin{theorem}[Minimal graphic counterexample at $|V| = 8$]\label{thm:disproof}
 For $\mathcal{D} = \mathcal{P} \cap \mathcal{Q}$ defined above, let
@@ -411,7 +411,7 @@ The $12$ ordered $2$-tree partitions of $K_4$ arise from the $16$ spanning trees
 
 \subsection{Exact Python Verification Summary}
 
-Table~\ref{tab:python-checks} summarizes all exact checks performed by \texttt{scripts/verify\_zero\_float.py} (AST audit result $(0,0,0)$ for float literals, float/complex calls, and prohibited numeric imports via \texttt{scripts/ast\_check.py}; standard-library \texttt{fractions.Fraction} is permitted), the separate 50-digit arbitrary-precision floating-point \texttt{mpmath} cross-check in \texttt{scripts/hp\_check.py}, and \texttt{tests/test\_dimatroid.py} ($11/11$ tests passed with \texttt{-W error}). Specifically: the $15$ tight $(4,2)$ models on $n=6$ take $\mathtt{p\_mode} \in \{0,1,2\}$ (none, $0\|4$, or $0\|4 \land 1\|5$) times $\mathtt{q\_mode} \in \{0,1,2,3,4\}$ (none, $2\|4$, $2\|5$, $2\|4 \land 3\|5$, or $2\|5 \land 3\|4$); the $24$ bijective unit-capacity partition-by-partition instances on $n=8$ range over all $4! = 24$ permutations matching $C = \{0,1,2,3\}$ to $D = \{4,5,6,7\}$; and the $163 = \sum_{j=4}^{8} \binom{8}{j}$ bipartition masks for ABKZ Conjecture~2.2 include the empty complement and both orientations of $4+4$ splits ($127$ unordered nonempty bipartitions).
+Table~\ref{tab:python-checks} summarizes all exact checks performed by \texttt{scripts/\allowbreak verify\_\allowbreak zero\_\allowbreak float.py} (AST audit result $(0,0,0)$ for float literals, float/complex calls, and prohibited numeric imports via \texttt{scripts/\allowbreak ast\_\allowbreak check.py}; standard-library \texttt{fractions.\allowbreak Fraction} is permitted), the separate 50-digit arbitrary-precision floating-point \texttt{mpmath} cross-check in \texttt{scripts/\allowbreak hp\_\allowbreak check.py}, and \texttt{tests/\allowbreak test\_\allowbreak dimatroid.py} ($11/11$ tests passed with \texttt{-W error}). Specifically: the $15$ tight $(4,2)$ models on $n=6$ take $\mathtt{p\_mode} \in \{0,1,2\}$ (none, $0\|4$, or $0\|4 \land 1\|5$) times $\mathtt{q\_mode} \in \{0,1,2,3,4\}$ (none, $2\|4$, $2\|5$, $2\|4 \land 3\|5$, or $2\|5 \land 3\|4$); the $24$ bijective unit-capacity partition-by-partition instances on $n=8$ range over all $4! = 24$ permutations matching $C = \{0,1,2,3\}$ to $D = \{4,5,6,7\}$; and the $163 = \sum_{j=4}^{8} \binom{8}{j}$ bipartition masks for ABKZ Conjecture~2.2 include the empty complement and both orientations of $4+4$ splits ($127$ unordered nonempty bipartitions).
 
 \begin{table}[htbp]
   \centering
