@@ -1,0 +1,31 @@
+import DimatroidBalancing
+
+#print axioms DimatroidBalancing.natAbsDiff_comm
+#print axioms DimatroidBalancing.natAbsDiff_le_one_iff
+#print axioms DimatroidBalancing.natAbsDiff_add_right
+#print axioms DimatroidBalancing.contract
+#print axioms DimatroidBalancing.contraction_reduction
+#print axioms DimatroidBalancing.disjoint_augmentation
+#print axioms DimatroidBalancing.matching_2x2
+#print axioms DimatroidBalancing.extend_by_outside
+#print axioms DimatroidBalancing.balancing_4_2
+#print axioms DimatroidBalancing.disjoint_minimality_le_7
+#print axioms DimatroidBalancing.minimality_le_7
+#print axioms DimatroidBalancing.uniformMatroid
+#print axioms DimatroidBalancing.positive_matroid_uniform
+#print axioms DimatroidBalancing.isP8_eq_graph_k4
+#print axioms DimatroidBalancing.isQ8_eq_graph
+#print axioms DimatroidBalancing.P8
+#print axioms DimatroidBalancing.Q8
+#print axioms DimatroidBalancing.witness_valid
+#print axioms DimatroidBalancing.k4_covers_b
+#print axioms DimatroidBalancing.q8_final_b
+#print axioms DimatroidBalancing.split35_b
+#print axioms DimatroidBalancing.shift_0A_b
+#print axioms DimatroidBalancing.counterexample_exact_covers
+#print axioms DimatroidBalancing.counterexample_imbalance_two
+#print axioms DimatroidBalancing.disproof_abkz_conj35
+#print axioms DimatroidBalancing.counterexample_counts
+#print axioms DimatroidBalancing.counterexample_invariants_b
+#print axioms DimatroidBalancing.counterexample_rank_sound_b
+#print axioms DimatroidBalancing.counterexample_invariants

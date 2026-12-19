@@ -1,0 +1,12 @@
+name = "dimatroid_balancing"
+version = "1.0.0"
+defaultTargets = ["DimatroidBalancing", "AuditAxioms"]
+
+[leanOptions]
+warningAsError = true
+
+[[lean_lib]]
+name = "DimatroidBalancing"
+
+[[lean_lib]]
+name = "AuditAxioms"

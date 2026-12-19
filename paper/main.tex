@@ -1,0 +1,486 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{enumitem}
+\usepackage{microtype}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!55!black,
+  citecolor=blue!55!black,
+  urlcolor=blue!55!black,
+  pdftitle={Disproof and Exact Minimality of the Aharoni-Berger-Kotlar-Ziv Balancing Conjecture for Dimatroids},
+  pdfauthor={Lluis Eriksson}
+}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+
+\title{\textbf{Disproof and Exact Minimality of the Aharoni-Berger-Kotlar-Ziv Balancing Conjecture for Dimatroids}}
+
+\author{Lluis Eriksson}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Aharoni, Berger, Kotlar, and Ziv (2017, \emph{Electron.\ J.\ Combin.}\ \textbf{24(4)}, \#P4.10, Conjecture~3.5) conjectured that in every dimatroid $\mathcal{D} = \mathcal{P} \cap \mathcal{Q}$ (the intersection of two finite matroids on the same ground set $V$), any two common independent sets $C, D \in \mathcal{D}$ can be replaced by $C', D' \in \mathcal{D}$ satisfying $C' \cup D' = C \cup D$ and $\bigl||C'| - |D'|\bigr| \le 1$. We disprove this conjecture unconditionally by constructing an explicit counterexample on $|V| = 8$ elements in which $\mathcal{P} = U_{2,2}(\{p_1,p_2\}) \oplus M(K_4)$ and $\mathcal{Q}$ is a five-part partition matroid (equivalently, the graphic matroid of three dipoles and two bridges). Both $\mathcal{P}$ and $\mathcal{Q}$ are graphic, hence regular, totally unimodular, binary, and representable over every field; $\mathcal{Q}$ is additionally laminar, transversal, strongly base orderable, and series-parallel. We exhibit disjoint $C, D \in \mathcal{D}$ with $C \cup D = V$ and $(|C|,|D|) = (5,3)$, and prove that out of all $85^2 = 7{,}225$ ordered pairs in $\mathcal{D} \times \mathcal{D}$, only the two unordered pairs $(\{p_1,p_2,q_1,q_2,a\},\{b,c,d\})$ and $(\{p_1,p_2,q_1,q_2,b\},\{a,c,d\})$ cover $V$, both of sizes $(5,3)$ with imbalance~$2$. A secondary graphic-by-graphic realization $\mathcal{D}_H = \mathcal{P} \cap \mathcal{Q}_H$ on $|V| = 8$ (using $K_4 - e$ with one doubled edge) forces the exact same two unordered covering pairs. We further prove exact minimality: for \emph{all} pairs of finite matroids $(\mathcal{P},\mathcal{Q})$ (without representability assumptions) and all $C, D \in \mathcal{P} \cap \mathcal{Q}$ with $|C \cup D| \le 7$, a balanced cover with $\bigl||C'| - |D'|\bigr| \le 1$ always exists. Finally, we record exact invariants ($r_{\mathcal{P}}(V) = r_{\mathcal{Q}}(V) = 5$, $\zeta(\mathcal{P}) = \zeta(\mathcal{Q}) = \beta(\mathcal{P}) = \beta(\mathcal{Q}) = \beta(\mathcal{D}) = \beta^*(\mathcal{D}) = 2$), two positive classes (matroid intersected with uniform, and two partition matroids), and single-pair relaxation controls. We explicitly separate verification layers: (a) self-contained analytical proofs by hand are given for Theorem~\ref{thm:disproof}, the secondary realization $\mathcal{D}_H$, Theorem~\ref{thm:minimality}, Proposition~\ref{prop:positive}, and the exact invariants; (b) exact zero-float Python scripts verify all finite representations, axiom checks, pair enumerations, controls, and 50-digit rational arithmetic cross-checks; and (c) a Pure-\texttt{Init} Lean~4.36.0 formalization (zero Mathlib, zero \texttt{sorry}, zero \texttt{native\_decide}) machine-checks 29 audited declarations covering the general minimality theorem, matroid-by-uniform balancing, and the primary $n=8$ counterexample, using only standard Lean axioms within $\{\mathtt{propext}, \mathtt{Classical.choice}, \mathtt{Quot.sound}\}$.
+\end{abstract}
+
+\section{Introduction}
+
+Let $V$ be a finite ground set and let $\mathcal{P}$ and $\mathcal{Q}$ be two matroids on $V$, identified with their families of independent sets. Their intersection $\mathcal{D} = \mathcal{P} \cap \mathcal{Q}$ is called a \emph{dimatroid} (also known as a $2$-matroid intersection independence system). For a matroid $\mathcal{M}$ with rank function $r_{\mathcal{M}}$, its arboricity (covering number) is
+\[
+  \beta(\mathcal{M}) = \min\{k : V = I_1 \cup \dots \cup I_k \text{ with } I_j \in \mathcal{M}\},
+\]
+and by Edmonds's matroid partitioning theorem, $\beta(\mathcal{M}) = \lceil \zeta(\mathcal{M}) \rceil$, where the fractional arboricity is $\zeta(\mathcal{M}) = \max_{\emptyset \neq S \subseteq V} |S| / r_{\mathcal{M}}(S)$ (assuming $\mathcal{M}$ is loopless). Similarly, $\beta(\mathcal{D})$ is the minimum number of sets in $\mathcal{D}$ covering $V$, and $\beta^*(\mathcal{D})$ is the optimal value of its fractional covering LP:
+\[
+  \beta^*(\mathcal{D}) = \min\Bigl\{\sum_{I \in \mathcal{D}} y_I : y_I \ge 0,\; \sum_{I \ni v} y_I \ge 1 \text{ for all } v \in V\Bigr\}.
+\]
+
+Motivated by fair representation in matroid intersections and the single-matroid balancing conjecture of Fekete and Szab\'o~(2011) (recently resolved for single matroids by Akrami, Liu, Raj, and V\'egh, \emph{Combinatorica}~2026), Aharoni, Berger, Kotlar, and Ziv~\cite{abkz2017} asked whether any two sets in a dimatroid can be rebalanced to differ in cardinality by at most~$1$ while preserving their union. Specifically, Conjecture~3.5 of~\cite{abkz2017} (p.~7 of the published version; arXiv:1612.07652) states verbatim:
+
+\begin{quote}
+\textbf{Conjecture 3.5 (Aharoni, Berger, Kotlar, and Ziv, 2017).} \emph{If $\mathcal{D}$ is a dimatroid and $C, D \in \mathcal{D}$, then there exist $C', D' \in \mathcal{D}$ such that $\bigl||C'| - |D'|\bigr| \le 1$ and $C' \cup D' = C \cup D$.}
+\end{quote}
+
+Notice that the conjecture allows $C'$ and $D'$ to overlap (only $C' \cup D' = C \cup D$ is required, not disjointness). Moreover, the conjecture is closed under replacing $V$ by $C \cup D$ and under contracting $C \cap D$ in both matroids. In later work, Fujishige, Takazawa, and Yokoi~\cite{fty2020} proved positive balancing (equitability) results for restricted families of matroid intersections, notably laminar matroids and matroids without $(k+1)$-spanned elements. Their hypotheses exclude the graphic matroid $M(K_4)$, leaving Conjecture~3.5 open in general.
+
+\subsection{Main Results}
+
+We resolve Conjecture~3.5 in the negative and determine the exact minimum ground-set size $|C \cup D|$ at which failure occurs.
+
+\begin{enumerate}[leftmargin=2em]
+  \item \textbf{Theorem~\ref{thm:disproof} (Unconditional disproof at $|V| = 8$).} There exists an explicit dimatroid $\mathcal{D} = \mathcal{P} \cap \mathcal{Q}$ on $|V| = 8$ elements, where both $\mathcal{P}$ and $\mathcal{Q}$ are graphic matroids (and $\mathcal{Q}$ is a partition matroid), together with disjoint $C, D \in \mathcal{D}$ satisfying $C \cup D = V$ and $(|C|,|D|) = (5,3)$, such that \emph{every} pair $C', D' \in \mathcal{D}$ with $C' \cup D' = V$ satisfies $\{|C'|, |D'|\} = \{3, 5\}$ and hence $\bigl||C'| - |D'|\bigr| = 2$. Exactly two unordered pairs cover $V$, swapped by a $\mathbb{Z}_2$ automorphism. A secondary graphic-by-graphic realization $\mathcal{D}_H = \mathcal{P} \cap \mathcal{Q}_H$ on $|V| = 8$ enforces the exact same two unordered covering pairs.
+  \item \textbf{Theorem~\ref{thm:minimality} (Exact minimality across all dimatroids).} For \emph{every} pair of finite matroids $(\mathcal{P}, \mathcal{Q})$ (with no representability assumptions) and every $C, D \in \mathcal{P} \cap \mathcal{Q}$ with $|C \cup D| \le 7$, there exist $C', D' \in \mathcal{P} \cap \mathcal{Q}$ with $C' \cup D' = C \cup D$ and $\bigl||C'| - |D'|\bigr| \le 1$. Thus $|V| = 8$ is the exact minimum size of a counterexample.
+  \item \textbf{Exact invariants and structural controls (Section~\ref{sec:invariants}).} For the primary counterexample, $r_{\mathcal{P}}(V) = r_{\mathcal{Q}}(V) = 5$ and $\zeta(\mathcal{P}) = \zeta(\mathcal{Q}) = \beta(\mathcal{P}) = \beta(\mathcal{Q}) = \beta(\mathcal{D}) = \beta^*(\mathcal{D}) = 2$. Dropping either parallel pair $\{a,b\}$ or $\{p_1,c\}$ from $\mathcal{Q}$ immediately restores a balanced $(4,4)$ cover.
+  \item \textbf{Proposition~\ref{prop:positive} (Two positive classes).} Conjecture~3.5 holds unconditionally in all dimensions whenever (i) one of $\mathcal{P}, \mathcal{Q}$ is a uniform matroid $U_{r,n}$, or (ii) both $\mathcal{P}$ and $\mathcal{Q}$ are partition matroids.
+\end{enumerate}
+
+\subsection{Explicit Separation of Verification Layers}
+
+To avoid any ambiguity about which statements are established by hand, by exact computation, or by formal kernel proof, we maintain a strict three-layer separation throughout the paper and in Appendix~\ref{app:referee}:
+
+\begin{itemize}[leftmargin=2em]
+  \item \textbf{Layer A (Analytical proofs by hand).} Self-contained human proofs are given for Theorem~\ref{thm:disproof} (both $\mathcal{D} = \mathcal{P} \cap \mathcal{Q}$ and the secondary graphic-by-graphic realization $\mathcal{D}_H = \mathcal{P} \cap \mathcal{Q}_H$), Theorem~\ref{thm:minimality} (all cases $|C \cup D| \le 7$), Proposition~\ref{prop:positive} (both matroid-by-uniform and partition-by-partition), the exact invariants $r, \zeta, \beta, \beta^*$, and the negative controls.
+  \item \textbf{Layer B (Exact Python verification).} The zero-float script \texttt{scripts/\allowbreak verify\_\allowbreak zero\_\allowbreak float.py} (audited by \texttt{scripts/\allowbreak ast\_\allowbreak check.py}) uses only Python integers, bitmasks, and \texttt{fractions.\allowbreak Fraction} to check: matroid axioms exhaustively for $\mathcal{P}, \mathcal{Q}, \mathcal{Q}_H$; equivalence of triangle, graphic, and $\mathbb{Q}$-linear oriented incidence matrix definitions; exact subset counts and all $85^2 = 7{,}225$ ordered pairs in $\mathcal{D} \times \mathcal{D}$ (and all $108^2 = 11{,}664$ ordered pairs in $\mathcal{D}_H \times \mathcal{D}_H$); exact invariants including $\beta^*(\mathcal{D}) = 2$; the $\mathbb{Z}_2$ automorphism; the two single-pair relaxation controls; 15 tight $(4,2)$ test cases; and Conjecture~2.2 of~\cite{abkz2017} on all 163 two-partitions of $V$ with $|A| \ge 4$. High-precision cross-checks (50 digits via \texttt{mpmath}) are in \texttt{scripts/\allowbreak hp\_\allowbreak check.py}; 11 unit tests are in \texttt{tests/\allowbreak test\_\allowbreak dimatroid.py} (including all 24 bijective partition-by-partition instances on $n=8$).
+  \item \textbf{Layer C (Pure-\texttt{Init} Lean~4.36.0 formalization).} The file \texttt{lean/DimatroidBalancing.lean} (zero Mathlib, zero \texttt{sorry}, zero \texttt{native\_decide}, built with \texttt{warningAsError = true} and rechecked by \texttt{leanchecker \text{-}\text{-}fresh}) formalizes Part~1 (general finite matroids, contraction reduction, disjoint augmentation, the $(4,2)$ balancing lemma, exact minimality for $|C \cup D| \le 7$, and matroid-by-uniform balancing) and Part~2 (the primary $n=8$ counterexample $\mathcal{P}, \mathcal{Q}$, exact equivalence to graph-theoretic $K_4$ and $G_{\mathcal{Q}}$ checks, witness validity, exact cover classification over all $256 \times 256$ pairs, formal negation \texttt{disproof\_abkz\_conj35}, cardinality counts, and rank/arboricity bounds for $\mathcal{P}$ and $\mathcal{Q}$). It does \emph{not} formalize $\mathcal{Q}_H$, $\beta(\mathcal{D}) = 2$, $\beta^*(\mathcal{D}) = 2$, the exact equality $\mathrm{maskRank}(\mathcal{Q}, s) = \mathrm{rankQ8Fast}(s)$ (checked analytically by hand and in Python), or the partition-by-partition positive class. All 29 audited declarations in \texttt{lean/AuditAxioms.lean} depend solely on standard Lean axioms within $\{\mathtt{propext}, \mathtt{Classical.choice}, \mathtt{Quot.sound}\}$.
+\end{itemize}
+
+\section{The Counterexample at \texorpdfstring{$|V| = 8$}{|V| = 8}}
+
+\subsection{Definition of \texorpdfstring{$\mathcal{P}$, $\mathcal{Q}$, and the Secondary Realization $\mathcal{Q}_H$}{P, Q, and the Secondary Realization Q\_H}}
+
+Let the ground set of size $8$ be
+\[
+  V = \{p_1, p_2, q_1, a, q_2, b, c, d\},
+\]
+indexed by bit positions $0, 1, 2, 3, 4, 5, 6, 7$ in that order. Partition $V = \{p_1, p_2\} \sqcup E$, where $E = \{q_1, a, q_2, b, c, d\}$ is identified with the edge set of the complete graph $K_4$ on vertex set $\{0,1,2,3\}$ via the three perfect matchings:
+\begin{align*}
+  M_1 &= \{q_1 = (0,1),\; q_2 = (2,3)\}, \\
+  M_2 &= \{a = (0,2),\; b = (1,3)\}, \\
+  M_3 &= \{c = (1,2),\; d = (0,3)\}.
+\end{align*}
+The four triangles of $K_4$ are
+\begin{equation}\label{eq:k4-triangles}
+  T_{q_1 a c} = \{q_1, a, c\}, \quad
+  T_{q_1 b d} = \{q_1, b, d\}, \quad
+  T_{a q_2 d} = \{a, q_2, d\}, \quad
+  T_{q_2 b c} = \{q_2, b, c\}.
+\end{equation}
+
+Define the two matroids on $V$ by:
+\begin{itemize}[leftmargin=2em]
+  \item $\mathcal{P} = U_{2,2}(\{p_1, p_2\}) \oplus M(K_4)(E)$. That is, $I \subseteq V$ lies in $\mathcal{P}$ if and only if $|I \cap E| \le 3$ and $I \cap E$ contains none of the four triangles in~\eqref{eq:k4-triangles}. The elements $p_1, p_2$ are coloops of $\mathcal{P}$. Equivalently, $\mathcal{P}$ is the graphic matroid of $K_4$ plus two disjoint bridges $p_1, p_2$.
+  \item $\mathcal{Q}$ is the partition matroid with five parts:
+  \[
+    \{p_1, c\}, \quad \{p_2, d\}, \quad \{a, b\}, \quad \{q_1\}, \quad \{q_2\}.
+  \]
+  That is, $I \subseteq V$ lies in $\mathcal{Q}$ if and only if $I$ contains none of the three forbidden pairs $\{p_1, c\}$, $\{p_2, d\}$, $\{a, b\}$. Equivalently, $\mathcal{Q} = M(G_{\mathcal{Q}})$, where $G_{\mathcal{Q}}$ is the $10$-vertex graph consisting of three parallel pairs (dipoles) $\{p_1, c\}$, $\{p_2, d\}$, $\{a, b\}$ and two bridges $q_1, q_2$.
+\end{itemize}
+
+Because both $\mathcal{P}$ and $\mathcal{Q}$ are graphic, both are regular (totally unimodular, realized explicitly by oriented incidence matrices over $\mathbb{Q}$ in Appendix~\ref{app:referee}), binary, and representable over every field. Moreover, $\mathcal{Q}$ is a partition matroid, hence also laminar, transversal, strongly base orderable, and series-parallel. Let $\mathcal{D} = \mathcal{P} \cap \mathcal{Q}$.
+
+We also define a secondary graphic matroid $\mathcal{Q}_H = U_{2,2}(\{q_1, q_2\}) \oplus M(H)$ on $V$, where $H$ is the $4$-vertex multigraph obtained from $K_4 - e$ by doubling the edge opposite $e$ into $\{a, b\}$:
+\[
+  p_1 = (0,1), \quad a = (1,2), \quad b = (1,2), \quad c = (0,2), \quad p_2 = (0,3), \quad d = (2,3).
+\]
+Let $\mathcal{D}_H = \mathcal{P} \cap \mathcal{Q}_H$. Both $\mathcal{P}$ and $\mathcal{Q}_H$ are graphic on $4$ vertices plus $2$ coloops.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{fig_counterexample.pdf}
+  \caption{The minimal counterexample on $|V| = 8$ to ABKZ Conjecture~3.5. (a) The $K_4$ edge factor $E$ of $\mathcal{P}$ colored by the witness cover $(C_1, D_1)$: solid blue edges $T_1 = \{q_1, a, q_2\}$ (a $P_4$) together with coloops $p_1, p_2$ form $C_1$ of size~$5$, and dashed vermilion edges $T_2 = \{b, c, d\}$ (a $P_4$) form $D_1$ of size~$3$. (b) The graphic realization $G_{\mathcal{Q}}$ of the partition matroid $\mathcal{Q}$ (three dipoles and two bridges on 10 vertices) and the multigraph $H$ for the secondary graphic-by-graphic realization $\mathcal{Q}_H$. (c) The only two unordered covering pairs $(C_1, D_1)$ and $(C_2, D_2)$ among all $7{,}225$ ordered pairs in $\mathcal{D} \times \mathcal{D}$; both have sizes $(5,3)$ and gap~$2$, and are exchanged by the $\mathbb{Z}_2$ automorphism swapping $p_1 \leftrightarrow p_2$, $a \leftrightarrow b$, $c \leftrightarrow d$.}
+  \label{fig:counterexample}
+\end{figure}
+
+\subsection{Disproof of Conjecture~3.5}
+
+\begin{theorem}[Disproof at $|V| = 8$]\label{thm:disproof}
+For $\mathcal{D} = \mathcal{P} \cap \mathcal{Q}$ defined above, let
+\[
+  C_1 = \{p_1, p_2, q_1, q_2, a\} \quad (\text{mask } 31), \qquad
+  D_1 = \{b, c, d\} \quad (\text{mask } 224).
+\]
+Then:
+\begin{enumerate}[leftmargin=2em]
+  \item $C_1, D_1 \in \mathcal{D}$, $C_1 \cap D_1 = \emptyset$, $C_1 \cup D_1 = V$, $|C_1| = 5$, and $|D_1| = 3$.
+  \item Every pair $C', D' \in \mathcal{D}$ satisfying $C' \cup D' = V$ (disjoint or overlapping) is one of the four ordered pairs
+  \[
+    (C_1, D_1) = (31, 224), \quad
+    (D_1, C_1) = (224, 31), \quad
+    (C_2, D_2) = (55, 200), \quad
+    (D_2, C_2) = (200, 55),
+  \]
+  where $C_2 = \{p_1, p_2, q_1, q_2, b\}$ and $D_2 = \{a, c, d\}$.
+  \item Consequently, every cover $(C', D') \in \mathcal{D} \times \mathcal{D}$ of $C_1 \cup D_1 = V$ satisfies $\{|C'|, |D'|\} = \{3, 5\}$ and $\bigl||C'| - |D'|\bigr| = 2 > 1$, refuting ABKZ Conjecture~3.5.
+\end{enumerate}
+The exact same statements (1), (2), and (3) hold for the secondary graphic-by-graphic dimatroid $\mathcal{D}_H = \mathcal{P} \cap \mathcal{Q}_H$.
+\end{theorem}
+
+\begin{proof}[Analytical proof by hand (with Lean~4.36.0 check for $\mathcal{D}$; Python checks for $\mathcal{D}, \mathcal{D}_H$)]
+First verify~(1). In $\mathcal{P}$, $C_1 \cap E = \{q_1, a, q_2\}$ is the spanning path $1 - 0 - 2 - 3$ of $K_4$ and $D_1 \cap E = \{b, c, d\}$ is the spanning path $0 - 3 - 1 - 2$; both are acyclic, so $C_1, D_1 \in \mathcal{P}$. In $\mathcal{Q}$, the part indices of $C_1$ are $(0, 1, 2, 4, 3)$ and those of $D_1$ are $(3, 0, 1)$, all distinct, so $C_1, D_1 \in \mathcal{Q}$. Clearly $C_1 \cap D_1 = \emptyset$, $C_1 \cup D_1 = V$, $|C_1| = 5$, and $|D_1| = 3$.
+
+For (2), let $C', D' \in \mathcal{D}$ satisfy $C' \cup D' = V$. Set $T_1 = C' \cap E$ and $T_2 = D' \cap E$. Because $C', D' \in \mathcal{P}$, we have $|T_1| \le r_{M(K_4)}(E) = 3$ and $|T_2| \le 3$. Since $T_1 \cup T_2 = E$ and $|E| = 6$, we must have $|T_1| = |T_2| = 3$ and $T_1 \cap T_2 = \emptyset$. Hence $(T_1, T_2)$ is a partition of $E(K_4)$ into two edge-disjoint spanning trees of $K_4$. The complement of a star in $K_4$ is a triangle, so both $T_1$ and $T_2$ must be spanning paths $P_4$ of $K_4$ (there are $16$ spanning trees of $K_4$: $4$ stars and $12$ paths, giving $12$ ordered two-tree partitions).
+
+Because $\{a, b\}$ is a part of $\mathcal{Q}$, the elements $a$ and $b$ cannot lie in the same set, so they belong to opposite trees. By swapping $C'$ and $D'$ if necessary, assume without loss of generality that $a \in T_1$ and $b \in T_2$. Now consider the four possible intersections of $T_1$ with $M_1 = \{q_1, q_2\}$ (since $T_1 \cap T_2 = \emptyset$, elements of $M_1 \setminus T_1$ lie in $T_2$):
+\begin{itemize}[leftmargin=1.8em]
+  \item \emph{Case $T_1 \cap M_1 = \{q_1\}$ ($q_2 \in T_2$).} Then $T_1$ contains $\{a, q_1\}$ and $T_2$ contains $\{b, q_2\}$. By triangles $T_{q_1 a c}$ and $T_{q_2 b c}$ in~\eqref{eq:k4-triangles}, $c$ is excluded from both $T_1$ and $T_2$, contradicting $c \in T_1 \cup T_2$.
+  \item \emph{Case $T_1 \cap M_1 = \{q_2\}$ ($q_1 \in T_2$).} Then $T_1$ contains $\{a, q_2\}$ and $T_2$ contains $\{b, q_1\}$. By triangles $T_{a q_2 d}$ and $T_{q_1 b d}$ in~\eqref{eq:k4-triangles}, $d$ is excluded from both $T_1$ and $T_2$, contradicting $d \in T_1 \cup T_2$.
+  \item \emph{Case $T_1 \cap M_1 = \{q_1, q_2\}$.} Since $|T_1| = 3$, we have $T_1 = \{q_1, q_2, a\}$ and $T_2 = \{b, c, d\}$, both spanning paths of $K_4$.
+  \item \emph{Case $T_1 \cap M_1 = \emptyset$ ($q_1, q_2 \in T_2$).} Since $|T_2| = 3$, we have $T_2 = \{q_1, q_2, b\}$ and $T_1 = \{a, c, d\}$, both spanning paths of $K_4$.
+\end{itemize}
+Thus (restoring the ordering of $C'$ and $D'$), the unordered pair $\{T_1, T_2\}$ is either $\{\{q_1, q_2, a\}, \{b, c, d\}\}$ or $\{\{q_1, q_2, b\}, \{a, c, d\}\}$, giving precisely $4$ ordered pairs of $K_4$ trees splitting $\{a, b\}$.
+
+In either case, $c$ and $d$ lie in the same tree, say $T_B$, while $q_1, q_2$ lie in the other tree $T_A$. In $\mathcal{Q}$, the forbidden pairs $\{p_1, c\}$ and $\{p_2, d\}$ prevent $p_1$ and $p_2$ from joining $T_B$; since $C' \cup D' = V$, both are forced into the set with $T_A$. Thus the two sets must be $(\{p_1, p_2\} \cup T_A, T_B)$, yielding only the unordered pairs $(C_1, D_1)$ and $(C_2, D_2)$ (four ordered pairs). Statement~(3) follows since $|C_1| = |C_2| = 5$ and $|D_1| = |D_2| = 3$.
+
+Finally, consider $\mathcal{D}_H = \mathcal{P} \cap \mathcal{Q}_H$. In $H$, $\{a, b\}$ is a $2$-cycle, so any cover $(C', D')$ of $V$ in $\mathcal{D}_H$ again splits $\{a, b\}$ and induces the same four ordered pairs of $K_4$ paths, with $c, d \in T_B$ and either $a$ or $b$ in $T_B$. Thus $T_B$ contains either $\{a, c\}$ or $\{b, c\}$ (each forming a triangle with $p_1$ in $H$) and also $\{c, d\}$ (forming a triangle with $p_2$ in $H$). Consequently, neither $p_1$ nor $p_2$ can join $T_B$, so both are again forced into the set containing $T_A$. Conversely, $C_1 \cap E(H) = \{p_1, p_2, a\}$ and $C_2 \cap E(H) = \{p_1, p_2, b\}$ are both spanning paths $3 - 0 - 1 - 2$ of $H$, while $D_1 = \{b, c, d\}$ and $D_2 = \{a, c, d\}$ are both spanning stars centered at vertex~$2$ in $H$. Hence $\mathcal{D}_H$ admits the exact same four ordered covering pairs.
+\end{proof}
+
+Note that the involution $\sigma = (p_1\; p_2)(a\; b)(c\; d)$ (fixing $q_1, q_2$) is an automorphism of both $\mathcal{P}$ and $\mathcal{Q}$ (it corresponds to the vertex permutation $(0\; 3)(1\; 2)$ of $K_4$, swapping the parts $\{p_1, c\} \leftrightarrow \{p_2, d\}$ and preserving $\{a, b\}$), and it exchanges $(C_1, D_1) \leftrightarrow (C_2, D_2)$.
+
+\section{Exact Minimality: Every Dimatroid Satisfies Conjecture~3.5 for \texorpdfstring{$|C \cup D| \le 7$}{|C u D| <= 7}}
+
+The counterexample of Theorem~\ref{thm:disproof} is minimum possible across \emph{all} pairs of finite matroids, without any graphicness or representability assumption.
+
+\begin{lemma}[Contraction reduction]\label{lem:contraction}
+Let $\mathcal{P}, \mathcal{Q}$ be finite matroids on $V$, let $C, D \in \mathcal{D} = \mathcal{P} \cap \mathcal{Q}$, and set $X = C \cap D$, $C_0 = C \setminus X$, $D_0 = D \setminus X$. Then $X \in \mathcal{D}$, and $C_0, D_0$ are disjoint common independent sets of the contracted dimatroid $\mathcal{D}/X = (\mathcal{P}/X) \cap (\mathcal{Q}/X)$. Moreover, any pair $C_0', D_0' \in \mathcal{D}/X$ with $C_0' \cup D_0' = C_0 \cup D_0$ and $\bigl||C_0'| - |D_0'|\bigr| \le 1$ lifts to $C' = C_0' \cup X$, $D' = D_0' \cup X \in \mathcal{D}$ with $C' \cup D' = C \cup D$ and $\bigl||C'| - |D'|\bigr| = \bigl||C_0'| - |D_0'|\bigr| \le 1$.
+\end{lemma}
+
+\begin{proof}
+Since $X \subseteq C \in \mathcal{D}$ and both matroids are hereditary, $X \in \mathcal{D}$. By definition of contraction, a subset $S \subseteq V \setminus X$ is independent in $\mathcal{M}/X$ if and only if $S \cup X \in \mathcal{M}$. Hence $C_0, D_0 \in \mathcal{D}/X$, and for any $C_0', D_0' \in \mathcal{D}/X$, the sets $C' = C_0' \cup X$ and $D' = D_0' \cup X$ lie in $\mathcal{D}$, cover $C_0 \cup D_0 \cup X = C \cup D$, and have $|C'| = |C_0'| + |X|$ and $|D'| = |D_0'| + |X|$ because $C_0', D_0' \subseteq V \setminus X$.
+\end{proof}
+
+\begin{lemma}[Disjoint augmentation]\label{lem:augment}
+Let $\mathcal{P}, \mathcal{Q}$ be finite matroids and let $C, D \in \mathcal{P} \cap \mathcal{Q}$ be disjoint with $|C| > 2|D|$. Then there exists $x \in C$ such that $C \setminus \{x\}$ and $D \cup \{x\}$ are disjoint members of $\mathcal{P} \cap \mathcal{Q}$.
+\end{lemma}
+
+\begin{proof}
+Let $A = \{x \in C : D \cup \{x\} \notin \mathcal{P}\}$ and $B = \{x \in C : D \cup \{x\} \notin \mathcal{Q}\}$. Since $A \subseteq C \in \mathcal{P}$, the set $A$ is $\mathcal{P}$-independent. If $|A| > |D|$, the independence augmentation axiom applied to $(D, A)$ in $\mathcal{P}$ would yield $x \in A \setminus D$ with $D \cup \{x\} \in \mathcal{P}$, contradicting the definition of $A$. Thus $|A| \le |D|$, and identically $|B| \le |D|$. Therefore $|A \cup B| \le 2|D| < |C|$, so some $x \in C \setminus (A \cup B)$ satisfies $D \cup \{x\} \in \mathcal{P} \cap \mathcal{Q}$, while $C \setminus \{x\} \in \mathcal{P} \cap \mathcal{Q}$ by heredity.
+\end{proof}
+
+\begin{lemma}[$(4,2)$ balancing lemma]\label{lem:42}
+Let $\mathcal{P}, \mathcal{Q}$ be finite matroids and let $C, D \in \mathcal{P} \cap \mathcal{Q}$ be disjoint with $|C| = 4$ and $|D| = 2$. Then there exist disjoint $C', D' \in \mathcal{P} \cap \mathcal{Q}$ with $C' \cup D' = C \cup D$ and $|C'| = |D'| = 3$.
+\end{lemma}
+
+\begin{proof}
+Define $A = \{x \in C : D \cup \{x\} \notin \mathcal{P}\}$ and $B = \{x \in C : D \cup \{x\} \notin \mathcal{Q}\}$. If $A \cup B \neq C$, pick $x \in C \setminus (A \cup B)$; then $(C \setminus \{x\}, D \cup \{x\})$ is a disjoint $(3,3)$ cover in $\mathcal{P} \cap \mathcal{Q}$.
+
+Suppose now that $A \cup B = C$. As in the proof of Lemma~\ref{lem:augment}, $|A| \le |D| = 2$ and $|B| \le 2$. Since $|C| = 4$, we must have $|A| = |B| = 2$ and $A \cap B = \emptyset$. Write $A = \{a_1, a_2\}$, $B = \{b_1, b_2\}$, and $D = \{d_1, d_2\}$.
+
+We use two elementary facts valid for any finite matroid $\mathcal{M}$:
+\begin{enumerate}[label=(\roman*),leftmargin=2.2em]
+  \item \emph{Matching of disjoint independent pairs:} If $U = \{u_1, u_2\}$ and $W = \{w_1, w_2\}$ are disjoint independent sets in $\mathcal{M}$, then either $\{u_1, w_1\}, \{u_2, w_2\} \in \mathcal{M}$ or $\{u_1, w_2\}, \{u_2, w_1\} \in \mathcal{M}$. Indeed, augment $\{u_1\}$ and $\{u_2\}$ from $W$ to find $w^{(1)}, w^{(2)} \in W$ with $\{u_i, w^{(i)}\} \in \mathcal{M}$. If $w^{(1)} \neq w^{(2)}$, we are done. Otherwise $w^{(1)} = w^{(2)}$, say $w_1$; then augment $\{w_2\}$ from $U$ to find $u_j \in U$ with $\{u_j, w_2\} \in \mathcal{M}$, which together with $\{u_{3-j}, w_1\} \in \mathcal{M}$ gives the desired matching.
+  \item \emph{Extension by an outside element:} Suppose $D = \{d_1, d_2\} \in \mathcal{M}$, neither $a_1$ nor $a_2$ yields an independent set when added to $D$, $\{a_1, a_2, b\} \in \mathcal{M}$ for some $b \notin \{a_1, a_2, d_1, d_2\}$, and $\{a_i, d_k\} \in \mathcal{M}$ for some $i, k \in \{1, 2\}$. Then $\{b, a_i, d_k\} \in \mathcal{M}$. Indeed, augment $\{a_i, d_k\}$ from $\{a_1, a_2, b\}$. The only candidate other than $b$ is $a_{3-i}$, which would give $\{a_1, a_2, d_k\} \in \mathcal{M}$. Augmenting $D$ from $\{a_1, a_2, d_k\}$ would then add either $a_1$ or $a_2$ to $D$ in $\mathcal{M}$, a contradiction.
+\end{enumerate}
+
+Apply~(i) to $(A, D)$ in $\mathcal{P}$ and to $(B, D)$ in $\mathcal{Q}$ to obtain permutations $\pi, \sigma$ of $\{1, 2\}$ such that
+\[
+  \{a_{\pi(1)}, d_1\}, \{a_{\pi(2)}, d_2\} \in \mathcal{P}
+  \qquad\text{and}\qquad
+  \{b_{\sigma(1)}, d_1\}, \{b_{\sigma(2)}, d_2\} \in \mathcal{Q}.
+\]
+Because $A \cup \{b_{\sigma(k)}\} \subseteq C \in \mathcal{P}$ and $B \cup \{a_{\pi(k)}\} \subseteq C \in \mathcal{Q}$, applying~(ii) in $\mathcal{P}$ gives $\{b_{\sigma(k)}, a_{\pi(k)}, d_k\} \in \mathcal{P}$, and applying~(ii) in $\mathcal{Q}$ gives $\{b_{\sigma(k)}, a_{\pi(k)}, d_k\} \in \mathcal{Q}$, for both $k \in \{1, 2\}$. Thus $C' = \{b_{\sigma(1)}, a_{\pi(1)}, d_1\}$ and $D' = \{b_{\sigma(2)}, a_{\pi(2)}, d_2\}$ form a disjoint $(3,3)$ cover of $C \cup D$ in $\mathcal{P} \cap \mathcal{Q}$.
+\end{proof}
+
+\begin{theorem}[Exact minimality]\label{thm:minimality}
+Let $\mathcal{P}, \mathcal{Q}$ be any two finite matroids (not assumed representable) and let $C, D \in \mathcal{P} \cap \mathcal{Q}$ satisfy $|C \cup D| \le 7$. Then there exist $C', D' \in \mathcal{P} \cap \mathcal{Q}$ such that $C' \cup D' = C \cup D$ and $\bigl||C'| - |D'|\bigr| \le 1$.
+\end{theorem}
+
+\begin{proof}[Analytical proof by hand (and formalized in Lean~4.36.0 as \texttt{minimality\_le\_7})]
+By Lemma~\ref{lem:contraction}, we may contract $X = C \cap D$ and reduce to disjoint $C_0, D_0$ in $\mathcal{D}/X$ with $|C_0| + |D_0| \le |C \cup D| \le 7$. By symmetry, assume $|D_0| \le |C_0|$. If $|C_0| - |D_0| \le 1$, take $(C_0', D_0') = (C_0, D_0)$. Otherwise $|C_0| \ge |D_0| + 2$, which combined with $|C_0| + |D_0| \le 7$ forces $|D_0| \in \{0, 1, 2\}$:
+\begin{itemize}[leftmargin=1.8em]
+  \item \emph{Case $|D_0| = 0$.} Partition $C_0$ arbitrarily into subsets $C_0', D_0'$ of sizes $\lfloor |C_0|/2 \rfloor$ and $\lceil |C_0|/2 \rceil$. Both lie in $\mathcal{D}/X$ by heredity and satisfy $\bigl||C_0'| - |D_0'|\bigr| \le 1$.
+  \item \emph{Case $|D_0| = 1$.} Then $|C_0| \in \{3, 4, 5, 6\}$. Since $|C_0| > 2 = 2|D_0|$, Lemma~\ref{lem:augment} yields disjoint $C_1, D_1 \in \mathcal{D}/X$ with $C_1 \cup D_1 = C_0 \cup D_0$ and $(|C_1|, |D_1|) = (|C_0| - 1, 2) \in \{(2,2), (3,2), (4,2), (5,2)\}$. The pairs $(2,2)$ and $(3,2)$ are already balanced; $(4,2)$ is balanced by Lemma~\ref{lem:42}; and for $(5,2)$, since $5 > 2 \cdot 2 = 4$, one more application of Lemma~\ref{lem:augment} yields a balanced $(4,3)$ pair.
+  \item \emph{Case $|D_0| = 2$.} Then $|C_0| \in \{4, 5\}$. The case $(4,2)$ is balanced by Lemma~\ref{lem:42}, and $(5,2)$ augments once via Lemma~\ref{lem:augment} to a balanced $(4,3)$ pair.
+\end{itemize}
+Lifting back by adding $X$ completes the proof.
+\end{proof}
+
+\section{Exact Invariants, Distribution, and Negative Controls}\label{sec:invariants}
+
+\begin{table}[t]
+  \centering
+  \caption{Exact cardinality distributions of the common independent sets in $\mathcal{D} = \mathcal{P} \cap \mathcal{Q}$ and in the secondary graphic-by-graphic dimatroid $\mathcal{D}_H = \mathcal{P} \cap \mathcal{Q}_H$ on $|V| = 8$. Verified exhaustively by \texttt{scripts/verify\_zero\_float.py} (and for $\mathcal{D}$ also by Lean~4.36.0 theorem \texttt{counterexample\_counts}).}
+  \label{tab:counts}
+  \begin{tabular}{lcccccccccc}
+    \toprule
+    Family & $k=0$ & $k=1$ & $k=2$ & $k=3$ & $k=4$ & $k=5$ & $k=6$ & $k=7$ & $k=8$ & Total \\
+    \midrule
+    $\mathcal{D} = \mathcal{P} \cap \mathcal{Q}$ & 1 & 8 & 25 & 34 & 15 & 2 & 0 & 0 & 0 & 85 \\
+    $\mathcal{D}_H = \mathcal{P} \cap \mathcal{Q}_H$ & 1 & 8 & 27 & 43 & 25 & 4 & 0 & 0 & 0 & 108 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Table~\ref{tab:counts} reports the exact independent-set distributions (with $|\mathcal{P}| = 152$, $|\mathcal{Q}| = 108$, $|\mathcal{D}| = 85$, $|\mathcal{Q}_H| = 136$, and $|\mathcal{D}_H| = 108$). Figure~\ref{fig:distribution} plots these distributions alongside the single-pair relaxation controls.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.96\textwidth]{fig_distribution.pdf}
+  \caption{(a) Exact number of common independent sets by cardinality $|I|$ for $\mathcal{D} = \mathcal{P} \cap \mathcal{Q}$ (total~$85$) and $\mathcal{D}_H = \mathcal{P} \cap \mathcal{Q}_H$ (total~$108$). (b) Minimum covering imbalance $\bigl||C'| - |D'|\bigr|$ for $\mathcal{D}$ and $\mathcal{D}_H$ (both equal to~$2$, violating the Conjecture~3.5 bound~$\le 1$) versus the single-pair relaxations dropping $\{a,b\}$ or $\{p_1,c\}$ from $\mathcal{Q}$ (both immediately admit a balanced $(4,4)$ cover with gap~$0$).}
+  \label{fig:distribution}
+\end{figure}
+
+\begin{proposition}[Exact invariants of $\mathcal{P}, \mathcal{Q}, \mathcal{D}$]\label{prop:invariants}
+For the counterexample on $|V| = 8$:
+\begin{enumerate}[leftmargin=2em]
+  \item $r_{\mathcal{P}}(V) = r_{\mathcal{Q}}(V) = 5$.
+  \item $\zeta(\mathcal{P}) = \zeta(\mathcal{Q}) = 2$, attained at $E$ ($|E|/r_{\mathcal{P}}(E) = 6/3 = 2$) for $\mathcal{P}$ and at $\{a,b\}$ (or $\{p_1,c\}$, $\{p_2,d\}$; ratio $2/1 = 2$) for $\mathcal{Q}$.
+  \item $\beta(\mathcal{P}) = \beta(\mathcal{Q}) = \beta(\mathcal{D}) = \beta^*(\mathcal{D}) = 2$.
+\end{enumerate}
+The secondary realization satisfies $r_{\mathcal{Q}_H}(V) = 5$, $\zeta(\mathcal{Q}_H) = 2$ (attained at $\{a,b\}$), and $\beta(\mathcal{Q}_H) = \beta(\mathcal{D}_H) = 2$.
+\end{proposition}
+
+\begin{proof}
+For $\mathcal{P}$, $r_{\mathcal{P}}(V) = 2 + r_{M(K_4)}(E) = 2 + 3 = 5$. For every nonempty $S \subseteq V$, write $S = S_0 \sqcup S_E$ with $S_0 \subseteq \{p_1, p_2\}$ and $S_E \subseteq E$. Then $r_{\mathcal{P}}(S) = |S_0| + r_{M(K_4)}(S_E)$, and because $K_4$ is the union of two spanning trees, $|S_E| \le 2\,r_{M(K_4)}(S_E)$. Hence $|S| = |S_0| + |S_E| \le 2(|S_0| + r_{M(K_4)}(S_E)) = 2\,r_{\mathcal{P}}(S)$, with equality at $S = E$. Thus $\zeta(\mathcal{P}) = 2$.
+
+For $\mathcal{Q}$, the five parts have sizes $2, 2, 2, 1, 1$, so $r_{\mathcal{Q}}(V) = 5$, every nonempty $S \subseteq V$ intersects each part in at most $2$ elements (giving $|S| \le 2\,r_{\mathcal{Q}}(S)$), and equality holds at $\{p_1, c\}$, $\{p_2, d\}$, and $\{a, b\}$. Thus $\zeta(\mathcal{Q}) = 2$.
+
+By Edmonds's theorem (and directly from the witness cover $(C_1, D_1)$), $\beta(\mathcal{P}) = \beta(\mathcal{Q}) = \beta(\mathcal{D}) = 2$ (since $r_{\mathcal{P}}(V) = 5 < 8$, $\beta(\mathcal{D}) \ge \beta(\mathcal{P}) \ge 2$). For the fractional covering number, assigning weight $y_I = 1/2$ to each of the four sets $C_1, D_1, C_2, D_2 \in \mathcal{D}$ covers every element of $V$ with total weight $1$ (since $C_1 \cup D_1 = C_2 \cup D_2 = V$) and has objective sum $4 \cdot \tfrac{1}{2} = 2$, so $\beta^*(\mathcal{D}) \le 2$. Conversely, for any feasible fractional cover $y$ of $\mathcal{D}$, summing $\sum_{I \ni v} y_I \ge 1$ over $v \in E$ gives $6 \le \sum_{I \in \mathcal{D}} |I \cap E|\, y_I \le 3 \sum_{I \in \mathcal{D}} y_I$, hence $\sum y_I \ge 2$. Therefore $\beta^*(\mathcal{D}) = 2$.
+
+The same argument applies to $\mathcal{Q}_H$: $H$ has $4$ vertices and is connected, so $r_{\mathcal{Q}_H}(V) = 2 + 3 = 5$; the parallel pair $\{a, b\}$ achieves ratio $2/1 = 2$; and covering $H$ by two forests (for instance $\{p_1, p_2, a\}$ and $\{b, c, d\}$) shows $\zeta(\mathcal{Q}_H) = 2$ and $\beta(\mathcal{Q}_H) = \beta(\mathcal{D}_H) = 2$.
+\end{proof}
+
+\begin{remark}[Single-pair relaxation controls]
+The partition matroid $\mathcal{Q}$ has only three nontrivial parts: $\{p_1, c\}$, $\{p_2, d\}$, and $\{a, b\}$. Dropping $\{a, b\}$ from $\mathcal{Q}$ immediately permits the balanced $(4,4)$ cover $(\{p_2, q_1, q_2, c\}, \{p_1, a, b, d\})$ in $\mathcal{P} \cap (\mathcal{Q} \setminus \{a,b\})$. Dropping $\{p_1, c\}$ immediately permits moving $p_1$ from $C_1$ to $D_1$, giving the balanced $(4,4)$ cover $(\{p_2, q_1, a, q_2\}, \{p_1, b, c, d\})$. Thus every nontrivial constraint of $\mathcal{Q}$ is essential to the failure of Conjecture~3.5 (and by $\mathbb{Z}_2$ symmetry, dropping $\{p_2, d\}$ similarly restores balance).
+\end{remark}
+
+\section{Two Positive Classes}
+
+To place the counterexample in structural context, we note two elementary classes for which Conjecture~3.5 holds unconditionally in all dimensions.
+
+\begin{proposition}[Positive classes]\label{prop:positive}
+Let $\mathcal{P}$ and $\mathcal{Q}$ be finite matroids on $V$, and let $C, D \in \mathcal{P} \cap \mathcal{Q}$. Then there exist $C', D' \in \mathcal{P} \cap \mathcal{Q}$ with $C' \cup D' = C \cup D$ and $\bigl||C'| - |D'|\bigr| \le 1$ in either of the following cases:
+\begin{enumerate}[leftmargin=2em]
+  \item \emph{Matroid intersected with uniform:} $\mathcal{Q} = U_{r,n}$ is a uniform matroid of arbitrary rank $r$.
+  \item \emph{Two partition matroids:} both $\mathcal{P}$ and $\mathcal{Q}$ are partition matroids (equivalently, $\mathcal{P} \cap \mathcal{Q}$ is the family of matchings in a bipartite multigraph).
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+For (1) (also formalized in Lean~4.36.0 as \texttt{positive\_matroid\_uniform}), assume without loss of generality that $|D| \le |C|$. While $|C| - |D| \ge 2$, apply the independence augmentation axiom of $\mathcal{P}$ to $(D, C)$ to find $x \in C \setminus D$ with $D \cup \{x\} \in \mathcal{P}$. Since $|D \cup \{x\}| = |D| + 1 \le |C| - 1 < |C| \le r$, both $C \setminus \{x\}$ and $D \cup \{x\}$ remain independent in both $\mathcal{P}$ and $U_{r,n}$, their union is unchanged, and their size gap decreases by~$2$. Repeating until $|C| - |D| \le 1$ completes the proof.
+
+For (2) (analytical proof by hand; not formalized in Lean, with all 24 bijective $n=8$ instances checked in \texttt{tests/test\_dimatroid.py}), apply Lemma~\ref{lem:contraction} to reduce to disjoint sets $C_0, D_0$ in the contracted dimatroid $\mathcal{D}/X$, which is again an intersection of two partition matroids (contracting a set in a partition matroid deletes its parts). Form the bipartite multigraph $G$ whose left vertices are the parts of $\mathcal{P}/X$, whose right vertices are the parts of $\mathcal{Q}/X$, and whose edges are $C_0 \sqcup D_0$, with each element joining its $\mathcal{P}/X$-part to its $\mathcal{Q}/X$-part. Because $C_0$ and $D_0$ are each independent in both matroids, each forms a matching in $G$. Thus $G$ has maximum degree at most~$2$, so its connected components are isolated edges, paths, and even cycles. Properly $2$-color the edges of each component alternately with colors $C_0'$ and $D_0'$. Every even cycle and every even path contributes equally to $|C_0'|$ and $|D_0'|$, while each odd path contributes $\pm 1$ to $|C_0'| - |D_0'|$. Choosing the starting color on consecutive odd paths to alternate between $+1$ and $-1$ yields $\bigl||C_0'| - |D_0'|\bigr| \le 1$. Because $C_0'$ and $D_0'$ are matchings in $G$ covering $E(G) = C_0 \cup D_0$, both lie in $\mathcal{D}/X$, and lifting via Lemma~\ref{lem:contraction} completes the proof.
+\end{proof}
+
+\section{Conclusion}
+
+We have unconditionally disproved Conjecture~3.5 of Aharoni, Berger, Kotlar, and Ziv~\cite{abkz2017} with an explicit graphic-by-partition (and hence graphic-by-graphic, regular, totally unimodular, binary) counterexample on $|V| = 8$ elements, as well as a secondary graphic-by-graphic realization $\mathcal{D}_H = \mathcal{P} \cap \mathcal{Q}_H$ on $|V| = 8$ forcing the exact same two unordered covering pairs $(C_1, D_1)$ and $(C_2, D_2)$ of sizes $(5,3)$ and imbalance~$2$. We have simultaneously proved exact minimality: for all pairs of finite matroids (without representability assumptions) and all $C, D \in \mathcal{P} \cap \mathcal{Q}$ with $|C \cup D| \le 7$, a balanced cover with $\bigl||C'| - |D'|\bigr| \le 1$ always exists. Exact invariants ($r_{\mathcal{P}}(V) = r_{\mathcal{Q}}(V) = 5$, $\zeta(\mathcal{P}) = \zeta(\mathcal{Q}) = \beta(\mathcal{P}) = \beta(\mathcal{Q}) = \beta(\mathcal{D}) = \beta^*(\mathcal{D}) = 2$), single-pair relaxation controls, and two positive classes (matroid intersected with uniform, and two partition matroids) delimit the exact boundary of the conjecture.
+
+\begin{thebibliography}{9}
+
+\bibitem{abkz2017}
+R.~Aharoni, E.~Berger, D.~Kotlar, and R.~Ziv,
+\emph{Fair representation in the intersection of two matroids},
+Electron.\ J.\ Combin.\ \textbf{24}(4) (2017), \#P4.10.
+arXiv:1612.07652, doi:10.37236/6946.
+
+\bibitem{alrv2026}
+H.~Akrami, S.~Liu, R.~Raj, and L.~A.~V\'egh,
+\emph{Matroids are equitable},
+Combinatorica (2026).
+
+\bibitem{fs2011}
+Z.~Fekete and J.~Szab\'o,
+\emph{Equitable partitions to spanning trees in a graph},
+Electron.\ J.\ Combin.\ \textbf{18}(1) (2011), \#P221.
+
+\bibitem{fty2020}
+S.~Fujishige, K.~Takazawa, and Y.~Yokoi,
+\emph{A note on a fair representation in the intersection of two matroids},
+arXiv:1909.13261 (2019; revised 2020).
+
+\end{thebibliography}
+
+\appendix
+\section{Self-Contained Referee Appendix and Verification Manifest}\label{app:referee}
+
+This appendix provides every concrete object needed for an independent read-only referee to verify Theorem~\ref{thm:disproof}, Theorem~\ref{thm:minimality}, Proposition~\ref{prop:invariants}, and Proposition~\ref{prop:positive} without external access.
+
+\subsection{Bitmask Encoding and Exact \texorpdfstring{$\mathbb{Q}$}{Q}-Linear Representations}
+
+Table~\ref{tab:encoding} gives the bitmask index, element name, $K_4$ edge endpoints, $\mathcal{Q}$-part index, $G_{\mathcal{Q}}$ endpoints, and $H$ endpoints for every element of $V$.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Complete encoding of the ground set $V$ of size $8$.}
+  \label{tab:encoding}
+  \begin{tabular}{cccccc}
+    \toprule
+    Bit $i$ & $2^i$ & Name & $\mathcal{P}$ ($K_4$ / coloop) & $\mathcal{Q}$ part ($G_{\mathcal{Q}}$) & $\mathcal{Q}_H$ ($H$ / coloop) \\
+    \midrule
+    $0$ & $1$   & $p_1$ & coloop      & part $0$: $(0,1)$ & $(0,1)$ \\
+    $1$ & $2$   & $p_2$ & coloop      & part $1$: $(2,3)$ & $(0,3)$ \\
+    $2$ & $4$   & $q_1$ & $(0,1)$     & part $2$: $(6,7)$ & coloop  \\
+    $3$ & $8$   & $a$   & $(0,2)$     & part $3$: $(4,5)$ & $(1,2)$ \\
+    $4$ & $16$  & $q_2$ & $(2,3)$     & part $4$: $(8,9)$ & coloop  \\
+    $5$ & $32$  & $b$   & $(1,3)$     & part $3$: $(4,5)$ & $(1,2)$ \\
+    $6$ & $64$  & $c$   & $(1,2)$     & part $0$: $(0,1)$ & $(0,2)$ \\
+    $7$ & $128$ & $d$   & $(0,3)$     & part $1$: $(2,3)$ & $(2,3)$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+The oriented incidence matrix of $\mathcal{P}$ over $\mathbb{Q}$ (columns ordered $p_1, p_2, q_1, a, q_2, b, c, d$; first $4$ rows are vertices $0,1,2,3$ of $K_4$, last $2$ rows are coloops $p_1, p_2$) is totally unimodular:
+\[
+  M_{\mathcal{P}} =
+  \begin{pmatrix}
+    0 & 0 &  1 &  1 &  0 &  0 &  0 &  1 \\
+    0 & 0 & -1 &  0 &  0 &  1 &  1 &  0 \\
+    0 & 0 &  0 & -1 &  1 &  0 & -1 &  0 \\
+    0 & 0 &  0 &  0 & -1 & -1 &  0 & -1 \\
+    1 & 0 &  0 &  0 &  0 &  0 &  0 &  0 \\
+    0 & 1 &  0 &  0 &  0 &  0 &  0 &  0
+  \end{pmatrix}.
+\]
+The oriented incidence matrix of $\mathcal{Q} = M(G_{\mathcal{Q}})$ over $\mathbb{Q}$ has $5$ independent component rows (one per part of $\mathcal{Q}$, eliminating the redundant row of each bipartite dipole/bridge component):
+\[
+  M_{\mathcal{Q}}^{\mathrm{red}} =
+  \begin{pmatrix}
+    1 & 0 & 0 & 0 & 0 & 0 & 1 & 0 \\
+    0 & 1 & 0 & 0 & 0 & 0 & 0 & 1 \\
+    0 & 0 & 1 & 0 & 0 & 0 & 0 & 0 \\
+    0 & 0 & 0 & 1 & 0 & 1 & 0 & 0 \\
+    0 & 0 & 0 & 0 & 1 & 0 & 0 & 0
+  \end{pmatrix}.
+\]
+(The script \texttt{scripts/verify\_zero\_float.py} constructs the full $10 \times 8$ oriented incidence matrix of $G_{\mathcal{Q}}$ and the $6 \times 8$ matrix of $\mathcal{Q}_H$ directly and checks exact rank over $\mathbb{Q}$ via \texttt{fractions.Fraction} for all $256$ subsets.)
+
+The four unique ordered covering pairs in $\mathcal{D} \times \mathcal{D}$ (and identically in $\mathcal{D}_H \times \mathcal{D}_H$) are:
+\begin{align*}
+  (31, 224) &= (\{0,1,2,3,4\},\, \{5,6,7\}) = (\{p_1,p_2,q_1,a,q_2\},\, \{b,c,d\}), \\
+  (224, 31) &= (\{5,6,7\},\, \{0,1,2,3,4\}) = (\{b,c,d\},\, \{p_1,p_2,q_1,a,q_2\}), \\
+  (55, 200) &= (\{0,1,2,4,5\},\, \{3,6,7\}) = (\{p_1,p_2,q_1,q_2,b\},\, \{a,c,d\}), \\
+  (200, 55) &= (\{3,6,7\},\, \{0,1,2,4,5\}) = (\{a,c,d\},\, \{p_1,p_2,q_1,q_2,b\}).
+\end{align*}
+The $12$ ordered $2$-tree partitions of $K_4$ arise from the $16$ spanning trees ($4$ stars whose complements are triangles, and $12$ spanning paths $P_4$ whose complements are spanning paths $P_4$). Exactly $4$ of these $12$ ordered pairs split $\{a, b\}$: $(7, 56)$, $(13, 50)$, $(50, 13)$, and $(56, 7)$ in the shifted $6$-bit edge encoding (corresponding to $\{q_1,a,q_2\}$ vs.\ $\{b,c,d\}$ and $\{q_1,q_2,b\}$ vs.\ $\{a,c,d\}$, in both orders).
+
+\subsection{Exact Python Verification Summary}
+
+Table~\ref{tab:python-checks} summarizes all exact checks performed by \texttt{scripts/verify\_zero\_float.py} (AST zero-float audit result $(0,0,0)$ via \texttt{scripts/ast\_check.py}), \texttt{scripts/hp\_check.py} (50-digit \texttt{mpmath}), and \texttt{tests/test\_dimatroid.py} (11/11 tests passed with \texttt{-W error}).
+
+\begin{table}[htbp]
+  \centering
+  \caption{Exact Python checks (matched by \texttt{scripts/check\_tex\_parity.py}).}
+  \label{tab:python-checks}
+  \small
+  \begin{tabular}{ll}
+    \toprule
+    Check & Exact result \\
+    \midrule
+    AST zero-float audit (\texttt{verify\_zero\_float.py}) & $(0, 0, 0)$ (zero floats, zero float calls, zero imports) \\
+    Matroid axioms for $\mathcal{P}$ (size $152$) & $488$ hereditary, $8543$ augmentation checks passed \\
+    Matroid axioms for $\mathcal{Q}$ (size $108$) & $324$ hereditary, $4341$ augmentation checks passed \\
+    Matroid axioms for $\mathcal{Q}_H$ (size $136$) & $428$ hereditary, $6862$ augmentation checks passed \\
+    $\mathcal{Q}$-linear / graphic / triangle agreement & Exact match on all $256$ subsets for $\mathcal{P}, \mathcal{Q}, \mathcal{Q}_H$ \\
+    $K_4$ spanning trees / ordered $2$-tree / $\{a,b\}$-splits & $16$ / $12$ / $4$ \\
+    Exhaustive pair scan in $\mathcal{D} \times \mathcal{D}$ & $7{,}225$ ordered pairs; $4$ covers; min gap $2$ \\
+    Exhaustive pair scan in $\mathcal{D}_H \times \mathcal{D}_H$ & $11{,}664$ ordered pairs; $4$ covers; min gap $2$ \\
+    $\mathbb{Z}_2$ automorphism $(p_1\,p_2)(a\,b)(c\,d)$ & Preserves $\mathcal{P}, \mathcal{Q}$; swaps $(31,224) \leftrightarrow (55,200)$ \\
+    Negative controls ($\mathcal{Q}\setminus\{a,b\}$, $\mathcal{Q}\setminus\{p_1,c\}$) & Both admit $(4,4)$ covers (gap $0$) \\
+    Tight $(4,2)$ finite model matrix & $15$ cases verified \\
+    ABKZ Conjecture~2.2 ($2$-partitions of $V$, $|A|\ge 4$) & $163$ partitions verified \\
+    Bijective partition $\times$ partition ($n=8$) & $24$ instances verified in \texttt{pytest} \\
+    50-digit \texttt{mpmath} check (\texttt{hp\_check.py}) & $\zeta(\mathcal{P})=\zeta(\mathcal{Q})=\beta^*(\mathcal{D})=2$ (PASS) \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{Pure-\texttt{Init} Lean~4.36.0 Audited Declarations (29/29)}
+
+The Lean~4.36.0 project in \texttt{lean/} builds with \texttt{lake build \text{-}\text{-}wfail} (zero errors, zero warnings, zero Mathlib, zero \texttt{sorry}, zero \texttt{native\_decide}) and passes \texttt{lake env leanchecker \text{-}\text{-}fresh} on both \texttt{DimatroidBalancing} and \texttt{AuditAxioms}. Table~\ref{tab:lean-axioms} lists verbatim every declaration audited in \texttt{lean/AuditAxioms.lean} together with its exact axiom set reported by \texttt{\#print axioms}. No declaration depends on \texttt{sorryAx}, \texttt{Lean.ofReduceBool}, or \texttt{Lean.trustCompiler}.
+
+\begin{table}[htbp]
+  \centering
+  \caption{All 29 declarations audited in \texttt{lean/AuditAxioms.lean} (Lean~4.36.0, Pure-\texttt{Init}). Abbreviations: \texttt{P} = \texttt{propext}, \texttt{C} = \texttt{Classical.choice}, \texttt{Q} = \texttt{Quot.sound}.}
+  \label{tab:lean-axioms}
+  \small
+  \begin{tabular}{ll>{\raggedright\arraybackslash}p{5.8cm}}
+    \toprule
+    Declaration (\texttt{DimatroidBalancing.*}) & Axioms & Exact scope \\
+    \midrule
+    \texttt{natAbsDiff\_comm} & \texttt{[P, Q]} & Symmetry of $|a-b|$ on $\mathbb{N}$ \\
+    \texttt{natAbsDiff\_le\_one\_iff} & \texttt{[P, C, Q]} & $|a-b|\le 1 \iff a\le b+1 \land b\le a+1$ \\
+    \texttt{natAbsDiff\_add\_right} & \texttt{[P, Q]} & $|(a+k)-(b+k)| = |a-b|$ \\
+    \texttt{contract} & \texttt{[P, Q]} & Matroid contraction $M/X$ preserves axioms \\
+    \texttt{contraction\_reduction} & \texttt{[P, Q]} & Lemma~\ref{lem:contraction} \\
+    \texttt{disjoint\_augmentation} & \texttt{[P, C, Q]} & Lemma~\ref{lem:augment} (decidable predicates) \\
+    \texttt{matching\_2x2} & \texttt{[P]} & Fact~(i) in Lemma~\ref{lem:42} \\
+    \texttt{extend\_by\_outside} & \texttt{[P]} & Fact~(ii) in Lemma~\ref{lem:42} \\
+    \texttt{balancing\_4\_2} & \texttt{[P, C, Q]} & Lemma~\ref{lem:42} (decidable predicates) \\
+    \texttt{disjoint\_minimality\_le\_7} & \texttt{[P, C, Q]} & Disjoint $|C_0|+|D_0| \le 7$ balancing \\
+    \texttt{minimality\_le\_7} & \texttt{[P, C, Q]} & Theorem~\ref{thm:minimality} ($|C\cup D| \le 7$) \\
+    \texttt{uniformMatroid} & \texttt{[P, C, Q]} & Uniform matroid $U_r$ axioms \\
+    \texttt{positive\_matroid\_uniform} & \texttt{[P, C, Q]} & Proposition~\ref{prop:positive}(1) \\
+    \texttt{isP8\_eq\_graph\_k4} & \texttt{[P, Q]} & $\mathcal{P}$ triangle vs.\ $K_4$ acyclicity (64 cases) \\
+    \texttt{isQ8\_eq\_graph} & \texttt{[P, Q]} & $\mathcal{Q}$ partition vs.\ $G_{\mathcal{Q}}$ (256 cases) \\
+    \texttt{P8} & \texttt{[P, C, Q]} & \texttt{FinMatroid (Fin 8)} instance for $\mathcal{P}$ \\
+    \texttt{Q8} & \texttt{[P, C, Q]} & \texttt{FinMatroid (Fin 8)} instance for $\mathcal{Q}$ \\
+    \texttt{witness\_valid} & \texttt{[P, C, Q]} & $C_1, D_1 \in \mathcal{D}$, disjoint, sizes $(5,3)$, cover $V$ \\
+    \texttt{k4\_covers\_b} & \texttt{[P]} & Kernel check of $K_4$ covering pairs \\
+    \texttt{q8\_final\_b} & \texttt{[P]} & Kernel check of coloop placement under $\mathcal{Q}$ \\
+    \texttt{split35\_b} & \texttt{[P]} & Kernel check that $\{a,b\}$ splits across trees \\
+    \texttt{shift\_0A\_b} & \texttt{[P]} & Bitmask shift equivalence for $\{a,b\}$ \\
+    \texttt{counterexample\_exact\_covers} & \texttt{[P, C, Q]} & Theorem~\ref{thm:disproof}(2) over all $256^2$ pairs \\
+    \texttt{counterexample\_imbalance\_two} & \texttt{[P, C, Q]} & Every cover of $V$ in $\mathcal{D}$ has $|c-d|=2$ \\
+    \texttt{disproof\_abkz\_conj35} & \texttt{[P, C, Q]} & Formal negation of Conjecture~3.5 \\
+    \texttt{counterexample\_counts} & \texttt{[P]} & Exact sizes $[1,8,25,34,15,2,0,0,0]$ \\
+    \texttt{counterexample\_invariants\_b} & \texttt{[P]} & Kernel check on \texttt{rankP8Fast}, \texttt{rankQ8Fast} \\
+    \texttt{counterexample\_rank\_sound\_b} & \texttt{[P]} & \texttt{rankP8Fast} vs.\ max indep.\ on 6-bit $K_4$ \\
+    \texttt{counterexample\_invariants} & \texttt{[P, C, Q]} & $r=5$ and $|S|\le 2r(S)$ bounds for $\mathcal{P},\mathcal{Q}$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{Reproduction Commands}
+
+All artifacts are accompanied by LF-normalized checksums in \texttt{SHA256SUMS}:
+\begin{verbatim}
+sha256sum -c SHA256SUMS
+python scripts/ast_check.py scripts/verify_zero_float.py
+python scripts/verify_zero_float.py
+python scripts/hp_check.py
+pytest -v -W error -p no:cacheprovider
+python scripts/check_tex_parity.py
+cd lean && lake build --wfail && lake env lean AuditAxioms.lean
+lake env leanchecker --fresh DimatroidBalancing
+lake env leanchecker --fresh AuditAxioms
+\end{verbatim}
+
+\end{document}

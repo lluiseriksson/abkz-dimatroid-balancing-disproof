@@ -1,0 +1,165 @@
+{
+  "ground_set_size": 8,
+  "total_subsets": 256,
+  "P_size": 152,
+  "Q_size": 108,
+  "QH_size": 136,
+  "D_size": 85,
+  "DH_size": 108,
+  "D_counts_by_size": [
+    1,
+    8,
+    25,
+    34,
+    15,
+    2,
+    0,
+    0,
+    0
+  ],
+  "DH_counts_by_size": [
+    1,
+    8,
+    27,
+    43,
+    25,
+    4,
+    0,
+    0,
+    0
+  ],
+  "ordered_pairs_checked": 7225,
+  "unordered_pairs_checked": 3655,
+  "exact_covers_D": [
+    {
+      "C": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "D": [
+        5,
+        6,
+        7
+      ],
+      "C_mask": 31,
+      "D_mask": 224,
+      "C_names": [
+        "p1",
+        "p2",
+        "q1",
+        "a",
+        "q2"
+      ],
+      "D_names": [
+        "b",
+        "c",
+        "d"
+      ],
+      "sizes": [
+        5,
+        3
+      ],
+      "imbalance": 2
+    },
+    {
+      "C": [
+        0,
+        1,
+        2,
+        4,
+        5
+      ],
+      "D": [
+        3,
+        6,
+        7
+      ],
+      "C_mask": 55,
+      "D_mask": 200,
+      "C_names": [
+        "p1",
+        "p2",
+        "q1",
+        "q2",
+        "b"
+      ],
+      "D_names": [
+        "a",
+        "c",
+        "d"
+      ],
+      "sizes": [
+        5,
+        3
+      ],
+      "imbalance": 2
+    }
+  ],
+  "exact_covers_D_count_ordered": 4,
+  "exact_covers_DH_count_ordered": 4,
+  "min_imbalance_D": 2,
+  "min_imbalance_DH": 2,
+  "rank_P": 5,
+  "rank_Q": 5,
+  "rank_QH": 5,
+  "zeta_P": "2",
+  "zeta_P_witness": [
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+  ],
+  "zeta_Q": "2",
+  "zeta_Q_witness": [
+    3,
+    5
+  ],
+  "zeta_QH": "2",
+  "zeta_QH_witness": [
+    3,
+    5
+  ],
+  "beta_P": 2,
+  "beta_Q": 2,
+  "beta_QH": 2,
+  "beta_D": 2,
+  "beta_DH": 2,
+  "beta_star_D": "2",
+  "k4_spanning_trees": 16,
+  "k4_ordered_2tree_partitions": 12,
+  "k4_ab_splitting_ordered_pairs": 4,
+  "axioms_P": {
+    "hereditary_checks": 488,
+    "augment_checks": 8543
+  },
+  "axioms_Q": {
+    "hereditary_checks": 324,
+    "augment_checks": 4341
+  },
+  "axioms_QH": {
+    "hereditary_checks": 428,
+    "augment_checks": 6862
+  },
+  "negative_control_relaxed_Q_4_4": [
+    [
+      1,
+      2,
+      4,
+      6
+    ],
+    [
+      0,
+      3,
+      5,
+      7
+    ]
+  ],
+  "z2_automorphism_verified": true,
+  "tight_4_2_cases_verified": 15,
+  "fair_rep_2partitions_checked": 163
+}
