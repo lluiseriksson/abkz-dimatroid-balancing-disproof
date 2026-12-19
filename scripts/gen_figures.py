@@ -246,8 +246,8 @@ def make_distribution_figure() -> None:
     labels = [
         r"$\mathcal{D}$" + "\n" + r"($\mathcal{P} \cap \mathcal{Q}$)",
         r"$\mathcal{D}_H$" + "\n" + r"($\mathcal{P} \cap \mathcal{Q}_H$)",
-        r"$\mathcal{Q} \setminus \{a,b\}$" + "\n(relaxed)",
-        r"$\mathcal{Q} \setminus \{p_1,c\}$" + "\n(relaxed)",
+        r"$\mathcal{Q}_{\{a,b\}}$" + "\n(split pair)",
+        r"$\mathcal{Q}_{\{p_1,c\}}$" + "\n(split pair)",
     ]
     vals = [2, 2, 0, 0]
     colors = [VERMILION, VERMILION, TEAL, TEAL]
